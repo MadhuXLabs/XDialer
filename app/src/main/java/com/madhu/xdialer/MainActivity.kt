@@ -1,15 +1,18 @@
 package com.madhu.xdialer
 
 import android.Manifest
+import android.app.role.RoleManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.CallLog
 import android.provider.ContactsContract
+import android.telecom.TelecomManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -47,7 +50,9 @@ import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PhoneInTalk
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SimCard
@@ -770,6 +775,32 @@ private fun SettingsSheetContent(
                 Text("Import JSON", color = Color.White, fontSize = 12.sp)
             }
         }
+
+        val ctx = LocalContext.current
+        Button(
+            onClick = { requestDefaultDialer(ctx) },
+            colors = ButtonDefaults.buttonColors(containerColor = Blue.copy(.85f)),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Default.PhoneInTalk, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Set as Default Dialer App", color = Color.White, fontSize = 13.sp)
+        }
+
+        GlassCard(
+            Modifier.fillMaxWidth().clickable { openInstagram(ctx, "____madhu_patel____") }
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Info, contentDescription = null, tint = Pink, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("About Developer", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text("Madhu Patel · X dailer v1.0", color = Muted, fontSize = 11.sp)
+                    Text("Instagram: @____madhu_patel____", color = Pink, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
+            }
+        }
     }
 }
 
@@ -1486,4 +1517,40 @@ private fun formatDuration(seconds: Long): String {
     val m = seconds / 60
     val s = seconds % 60
     return if (m > 0) "${m}m ${s}s" else "${s}s"
+}
+
+private fun requestDefaultDialer(context: Context) {
+    runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val roleManager = context.getSystemService(RoleManager::class.java)
+            if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_DIALER)) {
+                if (roleManager.isRoleHeld(RoleManager.ROLE_DIALER)) {
+                    Toast.makeText(context, "X dailer is already your default dialer", Toast.LENGTH_SHORT).show()
+                } else {
+                    val intent = roleManager.createRequestRoleIntent(RoleManager.ROLE_DIALER)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(intent)
+                }
+            } else {
+                Toast.makeText(context, "Default dialer role not available on this device", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            val intent = Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER)
+                .putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME, context.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        }
+    }.onFailure {
+        Toast.makeText(context, "Unable to open default dialer settings", Toast.LENGTH_SHORT).show()
+    }
+}
+
+private fun openInstagram(context: Context, handle: String) {
+    runCatching {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://instagram.com/$handle"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+    }.onFailure {
+        Toast.makeText(context, "Unable to open Instagram", Toast.LENGTH_SHORT).show()
+    }
 }

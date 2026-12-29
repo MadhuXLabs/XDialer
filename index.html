@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>X dailer — Liquid Glass Android Dialer</title>
+  <meta name="description" content="X dailer is a modern Kotlin & Jetpack Compose Android dialer with a Liquid Glass dark UI, call stats, notes, block list, favorites, themes, and backup." />
+  <style>
+    :root {
+      --bg: #080A12;
+      --glass: rgba(255, 255, 255, 0.075);
+      --border: rgba(255, 255, 255, 0.13);
+      --pink: #FF4FA3;
+      --blue: #72A7FF;
+      --green: #7CE7B2;
+      --text: #FFFFFF;
+      --muted: #9AA3B8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+    .glow {
+      position: fixed;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      filter: blur(110px);
+      z-index: -1;
+      opacity: 0.28;
+      pointer-events: none;
+    }
+    .glow-pink { background: var(--pink); top: -80px; left: -100px; }
+    .glow-blue { background: var(--blue); bottom: -80px; right: -100px; }
+    .container { max-width: 980px; margin: 0 auto; padding: 24px 20px 64px; }
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      border-radius: 20px;
+      padding: 12px 20px;
+      margin-bottom: 42px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--pink), var(--blue));
+      display: grid; place-items: center; font-size: 17px;
+    }
+    .nav-links { display: flex; gap: 18px; flex-wrap: wrap; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; transition: color .2s; }
+    .nav-links a:hover { color: var(--text); }
+    .hero { text-align: center; padding: 24px 0 42px; }
+    .badge {
+      display: inline-block;
+      background: rgba(255, 79, 163, 0.16);
+      border: 1px solid rgba(255, 79, 163, 0.35);
+      color: var(--pink);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.15; margin-bottom: 14px; }
+    .gradient-text {
+      background: linear-gradient(90deg, var(--pink), var(--blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p { color: var(--muted); max-width: 600px; margin: 0 auto 28px; font-size: 16px; }
+    .actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 13px 24px; border-radius: 16px;
+      font-weight: 600; font-size: 14px;
+      text-decoration: none; border: 1px solid transparent;
+      cursor: pointer; transition: transform .15s, opacity .15s;
+    }
+    .btn:hover { transform: translateY(-2px); opacity: 0.94; }
+    .btn-primary { background: linear-gradient(135deg, var(--pink), #e13d8c); color: #fff; }
+    .btn-secondary { background: var(--glass); border-color: var(--border); color: #fff; }
+    section { margin-top: 42px; }
+    h2 { font-size: 24px; margin-bottom: 16px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      border-radius: 22px;
+      padding: 20px;
+    }
+    .card h3 { font-size: 16px; margin-bottom: 6px; color: #fff; }
+    .card p { font-size: 13.5px; color: var(--muted); }
+    .contact-card {
+      display: flex; flex-direction: column; gap: 12px;
+      align-items: flex-start;
+    }
+    .handle { color: var(--pink); font-weight: 600; font-size: 15px; text-decoration: none; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 56px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    #toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #1b2135; border: 1px solid var(--border); color: #fff;
+      padding: 10px 18px; border-radius: 12px; font-size: 13px;
+      opacity: 0; pointer-events: none; transition: opacity .25s;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="glow glow-pink"></div>
+  <div class="glow glow-blue"></div>
+
+  <div class="container">
+    <nav>
+      <div class="brand">
+        <div class="brand-icon">📞</div>
+        <span>X dailer</span>
+      </div>
+      <div class="nav-links">
+        <a href="#about">About</a>
+        <a href="#features">Features</a>
+        <a href="#download">Download</a>
+        <a href="#contact">Contact</a>
+      </div>
+    </nav>
+
+    <div class="hero">
+      <div class="badge">v1.0 · Kotlin + Jetpack Compose</div>
+      <h1>Your calls, <span class="gradient-text">beautifully simple.</span></h1>
+      <p>An iOS-inspired Liquid Glass dark Android dialer with call stats, favorites, keypad, WhatsApp quick chat, call notes, block list, custom themes, and JSON backup.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/MadhuXLabs/XDialer/actions">⬇ Download APK (Actions)</a>
+        <a class="btn btn-secondary" href="https://github.com/MadhuXLabs/XDialer">⭐ View on GitHub</a>
+        <button class="btn btn-secondary" onclick="shareApp()">🔗 Share</button>
+      </div>
+    </div>
+
+    <section id="about">
+      <h2>About X dailer</h2>
+      <div class="card">
+        <p><strong>X dailer</strong> is built with privacy and aesthetics in mind. It stores your favorites, block list, call notes, accent theme, and preferred SIM locally on your device — no servers, no tracking, no uploads.</p>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2>Features</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>🪟 Liquid Glass UI</h3>
+          <p>Floating glassmorphic bottom navigation bar with Recents, Contacts, Keypad, and Favorites.</p>
+        </div>
+        <div class="card">
+          <h3>📊 Smart Call Stats</h3>
+          <p>Weekly Incoming, Outgoing, and Missed call counts with total talk time & date grouping.</p>
+        </div>
+        <div class="card">
+          <h3>🛡️ Unknown & Block List</h3>
+          <p>Filter unknown callers, block/unblock numbers locally, and see clear color-coded badges.</p>
+        </div>
+        <div class="card">
+          <h3>📝 Call Notes</h3>
+          <p>Save personal notes on any number right from the call/contact details bottom sheet.</p>
+        </div>
+        <div class="card">
+          <h3>💬 WhatsApp & SMS</h3>
+          <p>One-tap WhatsApp chat, SMS, Call, and Copy Number actions across every screen.</p>
+        </div>
+        <div class="card">
+          <h3>🎨 Themes & Backup</h3>
+          <p>4 accent glow themes, Dual SIM preference, default dialer support, and JSON export/import.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="download">
+      <h2>Download</h2>
+      <div class="card">
+        <p style="margin-bottom: 14px;">Get the latest Debug &amp; Release APKs directly from GitHub Actions artifacts (<code>X-dailer-APKs</code>).</p>
+        <div class="actions" style="justify-content: flex-start;">
+          <a class="btn btn-primary" href="https://github.com/MadhuXLabs/XDialer/actions">Open Android CI Builds</a>
+          <a class="btn btn-secondary" href="https://github.com/MadhuXLabs/XDialer">Source Code</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact">
+      <h2>Contact Developer</h2>
+      <div class="card contact-card">
+        <p><strong>Madhu Patel</strong> · Creator of X dailer</p>
+        <a class="handle" href="https://instagram.com/____madhu_patel____" target="_blank" rel="noopener">📸 Instagram: @____madhu_patel____</a>
+        <div class="actions" style="justify-content: flex-start;">
+          <a class="btn btn-secondary" href="https://instagram.com/____madhu_patel____" target="_blank" rel="noopener">Follow on Instagram</a>
+          <button class="btn btn-secondary" onclick="copyLink()">📋 Copy Page Link</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>Made with ❤️ by Madhu Patel (@____madhu_patel____) · <a href="https://github.com/MadhuXLabs/XDialer" style="color: var(--blue); text-decoration: none;">MadhuXLabs/XDialer</a></p>
+    </footer>
+  </div>
+
+  <div id="toast">Link copied!</div>
+
+  <script>
+    const appUrl = window.location.href;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+    async function shareApp() {
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'X dailer',
+            text: 'Check out X dailer — a Liquid Glass Android dialer app!',
+            url: appUrl
+          });
+        } catch (_) {}
+      } else {
+        copyLink();
+      }
+    }
+    function copyLink() {
+      navigator.clipboard?.writeText(appUrl).then(() => showToast('Link copied to clipboard!'));
+    }
+  </script>
+</body>
+</html>
