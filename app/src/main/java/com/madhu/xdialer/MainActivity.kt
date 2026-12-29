@@ -612,7 +612,7 @@ private fun CallHistoryScreen(
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 item(key = "stats_card") {
-                    CallStatsCard(items)
+                    CallStatsCard(items, savedNumbers, blocked)
                 }
                 groupOrder.forEach { label ->
                     val groupItems = grouped[label].orEmpty()
@@ -647,13 +647,22 @@ private fun CallHistoryScreen(
 }
 
 @Composable
-private fun CallStatsCard(items: List<CallItem>) {
+private fun CallStatsCard(
+    items: List<CallItem>,
+    savedNumbers: Set<String>,
+    blocked: Set<String>
+) {
     val weekAgo = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
     val recent = items.filter { it.date >= weekAgo }
     val today = items.filter { dateGroupLabel(it.date) == "Today" }
     val incoming = recent.count { it.type == CallLog.Calls.INCOMING_TYPE }
     val outgoing = recent.count { it.type == CallLog.Calls.OUTGOING_TYPE }
     val missed = recent.count { it.type == CallLog.Calls.MISSED_TYPE || it.type == CallLog.Calls.REJECTED_TYPE }
+    val unknown = recent.count { item ->
+        val num = item.number.trim()
+        !savedNumbers.contains(num) && (item.name == item.number || item.name.isBlank())
+    }
+    val blockedCount = recent.count { blocked.contains(it.number.trim()) }
     val totalSec = recent.sumOf { it.duration }
 
     GlassCard(Modifier.fillMaxWidth()) {
@@ -662,22 +671,27 @@ private fun CallStatsCard(items: List<CallItem>) {
             Text("${today.size} today · ${formatDuration(totalSec)}", color = Muted, fontSize = 11.sp)
         }
         Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            StatPill("Incoming", incoming.toString(), Blue)
-            StatPill("Outgoing", outgoing.toString(), Green)
-            StatPill("Missed", missed.toString(), Pink)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatPill("Incoming", incoming.toString(), Blue, Modifier.weight(1f))
+            StatPill("Outgoing", outgoing.toString(), Green, Modifier.weight(1f))
+            StatPill("Missed", missed.toString(), Pink, Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatPill("Unknown", unknown.toString(), Color(0xFFFFC857), Modifier.weight(1f))
+            StatPill("Blocked", blockedCount.toString(), Color(0xFFFF6B81), Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun StatPill(label: String, value: String, color: Color) {
+private fun StatPill(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
+        modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(color.copy(.12f))
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Text(value, color = color, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Text(label, color = Muted, fontSize = 10.sp)
