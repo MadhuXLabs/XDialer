@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.madhu.xdialer"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.madhu.xdialer"
